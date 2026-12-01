@@ -1,0 +1,1403 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
+  <title>Cotizador de Seguro Automotor | Mobile & Desktop</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- html2canvas para exportación PNG en alta definición -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <!-- Google Fonts: Montserrat -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,400;0,500;0,600;0,700;0,800;0,900;1,700&display=swap" rel="stylesheet" />
+
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      font-family: 'Montserrat', sans-serif;
+      background-color: #f1f5f9;
+      color: #111827;
+      margin: 0;
+      padding: 0;
+      overscroll-behavior-y: none;
+    }
+
+    /* Evitar auto-zoom molesto en iOS Safari y asegurar área táctil cómoda */
+    input[type="text"],
+    input[type="email"],
+    input[type="tel"],
+    select,
+    textarea {
+      font-size: 16px !important;
+      min-height: 44px;
+    }
+
+    /* Scrollbar sutil para escritorio */
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+
+    /* Placa de cotización con ancho interno fijo de 720px */
+    .quote-flyer {
+      width: 720px;
+      min-width: 720px;
+      max-width: 720px;
+      background-color: #ffffff;
+      font-family: 'Montserrat', sans-serif;
+      color: #111827;
+      position: relative;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    /* Contenedor de escalado fluido */
+    #scale-outer {
+      position: relative;
+      margin: 0 auto;
+    }
+
+    #scale-inner {
+      transform-origin: top left;
+      width: 720px;
+    }
+
+    /* Safe area para iPhones con barra inferior */
+    .pb-safe {
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    /* Estilos de impresión / PDF */
+    @media print {
+      @page {
+        size: auto;
+        margin: 0mm;
+      }
+      body {
+        background: #ffffff !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+        overflow: visible !important;
+        height: auto !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      #panel-preview {
+        display: flex !important;
+        position: static !important;
+        width: 100% !important;
+        height: auto !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        background: #ffffff !important;
+        overflow: visible !important;
+      }
+      #preview-scroll-area {
+        padding: 0 !important;
+        overflow: visible !important;
+        display: flex !important;
+        justify-content: center !important;
+      }
+      #scale-outer {
+        width: 720px !important;
+        height: auto !important;
+      }
+      #scale-inner {
+        transform: none !important;
+      }
+      #quote-flyer {
+        box-shadow: none !important;
+        border-radius: 0 !important;
+      }
+    }
+  </style>
+</head>
+<body class="h-[100dvh] w-full overflow-hidden flex flex-col lg:flex-row">
+
+  <!-- ========================================================= -->
+  <!-- TOAST DE NOTIFICACIONES (SIN ALERT)                       -->
+  <!-- ========================================================= -->
+  <div id="toast" class="no-print fixed top-4 left-1/2 -translate-x-1/2 lg:left-auto lg:translate-x-0 lg:bottom-6 lg:top-auto lg:right-6 z-[70] hidden items-center gap-2.5 bg-[#1b2259] text-white px-4 py-3 rounded-2xl shadow-2xl text-sm font-semibold border border-white/15 max-w-[90vw]">
+    <span class="w-2 h-2 rounded-full bg-[#00aeef] flex-shrink-0"></span>
+    <span id="toast-msg" class="truncate">Listo</span>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL SELECTOR VISUAL DE ÍCONOS (TÁCTIL)                  -->
+  <!-- ========================================================= -->
+  <div id="icon-modal" class="no-print fixed inset-0 z-[60] hidden items-end sm:items-center justify-center bg-slate-900/60 backdrop-blur-xs p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[82dvh]">
+      <div class="px-5 py-4 bg-[#1b2259] text-white flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-extrabold">Elegí un ícono</h3>
+          <p class="text-xs text-sky-300 font-medium">Tocá el ícono que mejor represente la cobertura</p>
+        </div>
+        <button onclick="closeIconModal()" class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center text-white font-bold text-lg cursor-pointer">✕</button>
+      </div>
+      <div id="icon-modal-grid" class="p-4 grid grid-cols-3 sm:grid-cols-4 gap-2.5 overflow-y-auto custom-scroll">
+        <!-- Se llena dinámicamente con los 14 íconos SVG -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- PANEL IZQUIERDO / PESTAÑA 1: EDITOR MOBILE-FIRST          -->
+  <!-- ========================================================= -->
+  <aside id="panel-editor" class="no-print w-full lg:w-[430px] xl:w-[450px] bg-white lg:border-r border-slate-200 flex flex-col h-full flex-shrink-0 z-20">
+    <!-- Cabecera del Editor -->
+    <header class="px-4 sm:px-5 py-3.5 bg-[#1b2259] text-white flex items-center justify-between flex-shrink-0 shadow-sm">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-[#00aeef] flex items-center justify-center font-black text-sm text-white flex-shrink-0 shadow-inner">
+          MR
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-sm sm:text-base font-extrabold tracking-tight leading-tight truncate">Cotizador Automotor</h1>
+          <p class="text-[11px] text-sky-300 font-medium truncate">Guardado automático activado</p>
+        </div>
+      </div>
+      <button onclick="resetToDefaults()" class="px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 active:scale-95 text-white text-xs font-bold transition cursor-pointer flex-shrink-0">
+        Restaurar
+      </button>
+    </header>
+
+    <!-- Formulario con acordeones scrolleables -->
+    <div class="flex-1 overflow-y-auto custom-scroll p-3.5 sm:p-4 pb-24 lg:pb-6 space-y-3 bg-slate-100/80">
+
+      <!-- ACORDEÓN 1: COMPAÑÍA Y PRODUCTOR -->
+      <details open class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden group">
+        <summary class="px-4 py-3.5 font-bold text-sm text-[#1b2259] cursor-pointer flex items-center justify-between select-none active:bg-slate-50">
+          <span class="flex items-center gap-2.5">
+            <span class="w-7 h-7 rounded-xl bg-sky-100 text-[#00aeef] flex items-center justify-center text-xs font-black">1</span>
+            Compañía y Productor
+          </span>
+          <svg class="w-5 h-5 text-slate-400 transition-transform group-open:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+        </summary>
+        <div class="px-4 pb-4 pt-2 space-y-3 border-t border-slate-100">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1.5">Compañía Aseguradora</label>
+            <select id="in-company" onchange="updateState('company', this.value)" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#00aeef]">
+              <option value="provincia">Provincia Seguros</option>
+              <option value="federacion">Federación Patronal</option>
+              <option value="experta">Experta Seguros</option>
+              <option value="rivadavia">Rivadavia Seguros</option>
+              <option value="nacion">Nación Seguros</option>
+              <option value="custom">Logo personalizado (subir imagen)</option>
+            </select>
+          </div>
+
+          <div id="custom-logo-box" class="hidden bg-sky-50 border border-sky-200 rounded-xl p-3">
+            <label class="block text-xs font-bold text-sky-900 mb-1.5">Subir logo de compañía (PNG / JPG)</label>
+            <input type="file" id="in-custom-logo" accept="image/*" onchange="handleLogoUpload(event, 'customLogoDataUrl')" class="w-full text-xs text-slate-600 file:mr-2 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-[#1b2259] file:text-white cursor-pointer" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1.5">Título del Banner</label>
+            <input type="text" id="in-banner-title" oninput="updateState('bannerTitle', this.value)" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-medium focus:outline-none focus:ring-2 focus:ring-[#00aeef]" />
+          </div>
+
+          <div class="pt-1 border-t border-slate-100">
+            <div class="grid grid-cols-3 gap-2.5">
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">Siglas</label>
+                <input type="text" id="in-prod-initials" maxlength="3" oninput="updateState('producerInitials', this.value)" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-bold uppercase text-center focus:outline-none focus:ring-2 focus:ring-[#00aeef]" />
+              </div>
+              <div class="col-span-2">
+                <label class="block text-xs font-bold text-slate-600 mb-1">Nombre Productor</label>
+                <input type="text" id="in-prod-name" oninput="updateState('producerName', this.value)" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-medium focus:outline-none focus:ring-2 focus:ring-[#00aeef]" />
+              </div>
+            </div>
+            <div class="mt-2.5">
+              <label class="block text-xs font-bold text-slate-600 mb-1">Subtítulo Productor</label>
+              <input type="text" id="in-prod-subtitle" oninput="updateState('producerSubtitle', this.value)" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-medium focus:outline-none focus:ring-2 focus:ring-[#00aeef]" />
+            </div>
+            <div class="mt-2.5 flex items-center justify-between gap-2 bg-slate-50 rounded-xl p-2.5 border border-slate-200">
+              <div class="min-w-0">
+                <span class="block text-xs font-bold text-slate-700">Logo propio del productor</span>
+                <span class="block text-[11px] text-slate-500">Opcional (reemplaza el cuadrado MR)</span>
+              </div>
+              <div class="flex items-center gap-1.5 flex-shrink-0">
+                <label class="px-3 py-2 rounded-xl bg-[#1b2259] text-white text-xs font-bold cursor-pointer active:scale-95 transition">
+                  Subir
+                  <input type="file" accept="image/*" onchange="handleLogoUpload(event, 'producerLogoDataUrl')" class="hidden" />
+                </label>
+                <button id="btn-clear-prod-logo" onclick="clearProducerLogo()" class="hidden px-2.5 py-2 rounded-xl bg-rose-100 text-rose-700 text-xs font-bold cursor-pointer">✕</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </details>
+
+      <!-- ACORDEÓN 2: CLIENTE Y VEHÍCULO -->
+      <details open class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden group">
+        <summary class="px-4 py-3.5 font-bold text-sm text-[#1b2259] cursor-pointer flex items-center justify-between select-none active:bg-slate-50">
+          <span class="flex items-center gap-2.5">
+            <span class="w-7 h-7 rounded-xl bg-sky-100 text-[#00aeef] flex items-center justify-center text-xs font-black">2</span>
+            Cliente y Vehículo
+          </span>
+          <svg class="w-5 h-5 text-slate-400 transition-transform group-open:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+        </summary>
+        <div class="px-4 pb-4 pt-2 space-y-3 border-t border-slate-100">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Nombre del Cliente</label>
+            <input type="text" id="in-client-name" oninput="updateState('clientName', this.value)" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-medium focus:outline-none focus:ring-2 focus:ring-[#00aeef]" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Localidad y Código Postal</label>
+            <input type="text" id="in-client-location" oninput="updateState('clientLocation', this.value)" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-medium focus:outline-none focus:ring-2 focus:ring-[#00aeef]" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Modelo del Auto y Año</label>
+            <input type="text" id="in-vehicle" oninput="updateState('vehicle', this.value)" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-medium focus:outline-none focus:ring-2 focus:ring-[#00aeef]" />
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">Suma Asegurada</label>
+              <input type="text" id="in-sum-insured" oninput="updateState('sumInsured', this.value)" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-bold text-[#15803d] focus:outline-none focus:ring-2 focus:ring-[#00aeef]" />
+            </div>
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label class="text-xs font-bold text-slate-600">¿Incluir GNC?</label>
+                <label class="inline-flex items-center cursor-pointer">
+                  <input type="checkbox" id="in-has-gnc" onchange="updateState('hasGnc', this.checked)" class="sr-only peer" />
+                  <div class="w-10 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all relative peer-checked:bg-[#1b2259]"></div>
+                </label>
+              </div>
+              <input type="text" id="in-gnc-amount" oninput="updateState('gncAmount', this.value)" placeholder="$ 1.800.000.-" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-bold text-[#15803d] focus:outline-none focus:ring-2 focus:ring-[#00aeef] disabled:bg-slate-100 disabled:text-slate-400" />
+            </div>
+          </div>
+        </div>
+      </details>
+
+      <!-- ACORDEÓN 3: OPCIONES DE COBERTURA -->
+      <details open class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden group">
+        <summary class="px-4 py-3.5 font-bold text-sm text-[#1b2259] cursor-pointer flex items-center justify-between select-none active:bg-slate-50">
+          <span class="flex items-center gap-2.5">
+            <span class="w-7 h-7 rounded-xl bg-sky-100 text-[#00aeef] flex items-center justify-center text-xs font-black">3</span>
+            Opciones de Cobertura
+          </span>
+          <svg class="w-5 h-5 text-slate-400 transition-transform group-open:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+        </summary>
+        <div class="px-4 pb-4 pt-2 space-y-3 border-t border-slate-100">
+          <div id="options-editor-list" class="space-y-3"></div>
+          <button onclick="addOption()" class="w-full py-3 rounded-xl border-2 border-dashed border-[#00aeef] text-[#1b2259] bg-sky-50/50 hover:bg-sky-50 active:scale-[0.99] font-bold text-sm flex items-center justify-center gap-1.5 transition cursor-pointer">
+            <span>+ Agregar nueva opción</span>
+          </button>
+        </div>
+      </details>
+
+      <!-- ACORDEÓN 4: DETALLE DE COBERTURAS -->
+      <details class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden group">
+        <summary class="px-4 py-3.5 font-bold text-sm text-[#1b2259] cursor-pointer flex items-center justify-between select-none active:bg-slate-50">
+          <span class="flex items-center gap-2.5">
+            <span class="w-7 h-7 rounded-xl bg-sky-100 text-[#00aeef] flex items-center justify-center text-xs font-black">4</span>
+            Detalle de Coberturas e Íconos
+          </span>
+          <svg class="w-5 h-5 text-slate-400 transition-transform group-open:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+        </summary>
+        <div class="px-4 pb-4 pt-2 space-y-3 border-t border-slate-100">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Título de la sección</label>
+            <input type="text" id="in-details-title" oninput="updateState('detailsTitle', this.value)" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-medium focus:outline-none focus:ring-2 focus:ring-[#00aeef]" />
+          </div>
+          <div id="details-editor-list" class="space-y-2.5"></div>
+          <button onclick="addDetailItem()" class="w-full py-3 rounded-xl border-2 border-dashed border-[#00aeef] text-[#1b2259] bg-sky-50/50 hover:bg-sky-50 active:scale-[0.99] font-bold text-sm flex items-center justify-center gap-1.5 transition cursor-pointer">
+            <span>+ Agregar característica</span>
+          </button>
+        </div>
+      </details>
+
+      <!-- ACORDEÓN 5: DATOS DE CONTACTO (FOOTER) -->
+      <details class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden group">
+        <summary class="px-4 py-3.5 font-bold text-sm text-[#1b2259] cursor-pointer flex items-center justify-between select-none active:bg-slate-50">
+          <span class="flex items-center gap-2.5">
+            <span class="w-7 h-7 rounded-xl bg-sky-100 text-[#00aeef] flex items-center justify-center text-xs font-black">5</span>
+            Datos de Contacto
+          </span>
+          <svg class="w-5 h-5 text-slate-400 transition-transform group-open:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+        </summary>
+        <div class="px-4 pb-4 pt-2 space-y-3 border-t border-slate-100">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">WhatsApp</label>
+              <input type="tel" id="in-whatsapp" oninput="updateState('whatsapp', this.value)" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-medium focus:outline-none focus:ring-2 focus:ring-[#00aeef]" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">Instagram</label>
+              <input type="text" id="in-instagram" oninput="updateState('instagram', this.value)" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-medium focus:outline-none focus:ring-2 focus:ring-[#00aeef]" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">Facebook</label>
+              <input type="text" id="in-facebook" oninput="updateState('facebook', this.value)" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-medium focus:outline-none focus:ring-2 focus:ring-[#00aeef]" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">Matrícula SSN</label>
+              <input type="text" id="in-ssn" oninput="updateState('ssn', this.value)" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-medium focus:outline-none focus:ring-2 focus:ring-[#00aeef]" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Email</label>
+            <input type="email" id="in-email" oninput="updateState('email', this.value)" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-medium focus:outline-none focus:ring-2 focus:ring-[#00aeef]" />
+          </div>
+        </div>
+      </details>
+
+    </div>
+  </aside>
+
+  <!-- ========================================================= -->
+  <!-- PANEL DERECHO / PESTAÑA 2: VISTA PREVIA Y EXPORTACIÓN     -->
+  <!-- ========================================================= -->
+  <main id="panel-preview" class="hidden lg:flex flex-1 flex-col h-full bg-slate-200/90 overflow-hidden">
+
+    <!-- Barra superior de acciones -->
+    <div class="no-print bg-white border-b border-slate-200 px-3 sm:px-5 py-3 flex items-center justify-between gap-2 flex-shrink-0 shadow-sm z-10">
+      <div class="flex items-center gap-2 min-w-0">
+        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 flex-shrink-0"></span>
+        <span class="text-xs sm:text-sm font-extrabold text-slate-800 truncate">Vista Previa</span>
+      </div>
+      <div class="flex items-center gap-2 flex-shrink-0">
+        <button onclick="shareImage()" class="px-3 py-2 rounded-xl bg-[#25D366] hover:bg-[#20bd5a] active:scale-95 text-white text-xs sm:text-sm font-bold flex items-center gap-1.5 shadow-sm transition cursor-pointer">
+          <svg class="w-4 h-4 fill-white" viewBox="0 0 24 24"><path d="M12.03 2C6.51 2 2.02 6.48 2.02 12c0 1.77.46 3.49 1.34 5.01L2 22l5.12-1.34c1.47.8 3.13 1.22 4.91 1.22 5.52 0 10.01-4.48 10.01-10S17.55 2 12.03 2zm5.82 14.12c-.24.68-1.42 1.3-1.97 1.38-.51.08-1.17.11-1.89-.12-.44-.14-1-.33-1.72-.64-3.03-1.31-5.01-4.38-5.16-4.58-.15-.2-1.23-1.64-1.23-3.13 0-1.49.78-2.22 1.06-2.52.28-.3.61-.38.81-.38.2 0 .41.01.59.01.19.01.45-.07.7.53.26.62.88 2.15.96 2.31.08.16.13.34.03.55-.1.2-.15.33-.3.51-.15.18-.32.4-.45.54-.15.15-.31.32-.13.62.18.3.79 1.31 1.7 2.12 1.17 1.04 2.16 1.37 2.46 1.52.3.15.48.13.66-.08.18-.2.76-.88.96-1.19.2-.3.4-.25.68-.15.28.1 1.77.83 207.98.3.15.51.23.58.35.08.13.08.73-.16 1.41z"/></svg>
+          <span class="hidden sm:inline">WhatsApp</span>
+        </button>
+        <button onclick="window.print()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-800 text-xs sm:text-sm font-bold flex items-center gap-1.5 transition cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+          <span class="hidden sm:inline">PDF</span>
+        </button>
+        <button id="btn-download-png" onclick="downloadPNG()" class="px-3.5 py-2 rounded-xl bg-[#1b2259] hover:bg-[#272f75] active:scale-95 text-white text-xs sm:text-sm font-bold flex items-center gap-1.5 shadow-md transition cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+          <span>PNG</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Área scrolleable con la placa centrada y escalada -->
+    <div id="preview-scroll-area" class="flex-1 overflow-y-auto overflow-x-hidden p-2 sm:p-5 lg:p-6 pb-24 lg:pb-8">
+      <div id="scale-outer">
+        <div id="scale-inner">
+
+          <!-- ===================================================== -->
+          <!-- PLACA DE COTIZACIÓN (ANCHO FIJO 720px)                -->
+          <!-- ===================================================== -->
+          <div id="quote-flyer" class="quote-flyer shadow-2xl rounded-sm">
+
+            <!-- 1. ENCABEZADO BLANCO -->
+            <div class="px-7 pt-5 pb-3 flex items-center justify-between bg-white relative z-10">
+              <!-- Izquierda: Logo Productor -->
+              <div class="flex items-center gap-3.5">
+                <div id="out-prod-logo-box" class="relative w-[72px] h-[54px] bg-[#1b2259] flex items-center justify-center overflow-hidden flex-shrink-0">
+                  <span id="out-prod-initials" class="text-white font-black text-[36px] leading-none tracking-tighter" style="margin-top: 2px;">MR</span>
+                  <svg class="absolute bottom-0 left-0 w-full h-full pointer-events-none" viewBox="0 0 72 54" preserveAspectRatio="none">
+                    <polygon points="0,0 8,0 0,11" fill="#ffffff"/>
+                    <polygon points="58,54 72,54 64,41" fill="#ffffff"/>
+                  </svg>
+                </div>
+                <div class="flex flex-col justify-center">
+                  <div id="out-prod-name" class="text-[#1b2259] font-black text-[24px] leading-none tracking-tight uppercase">MATÍAS ROMAN</div>
+                  <div id="out-prod-subtitle" class="text-[#374151] font-semibold text-[11px] tracking-[0.04em] uppercase mt-1">PRODUCTOR ASESOR DE SEGUROS</div>
+                </div>
+              </div>
+
+              <!-- Línea divisoria vertical gris -->
+              <div class="w-[1.5px] h-[54px] bg-[#9CA3AF] mx-3 flex-shrink-0"></div>
+
+              <!-- Derecha: Logotipo Compañía Aseguradora -->
+              <div id="out-company-logo" class="w-[225px] h-[58px] flex items-center justify-center flex-shrink-0">
+                <!-- Se inyecta dinámicamente -->
+              </div>
+            </div>
+
+            <!-- 2. ONDA DECORATIVA SUPERIOR -->
+            <div class="w-full leading-none -mt-1">
+              <svg viewBox="0 0 720 28" class="w-full h-[26px] block" preserveAspectRatio="none">
+                <defs>
+                  <linearGradient id="waveGradTop" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stop-color="#00aeef"/>
+                    <stop offset="55%" stop-color="#009fe3"/>
+                    <stop offset="100%" stop-color="#00aeef"/>
+                  </linearGradient>
+                </defs>
+                <path d="M0,14 C150,2 300,26 490,18 C605,13 670,6 720,0 L720,15 C625,26 445,24 265,18 C135,14 55,16 0,24 Z" fill="url(#waveGradTop)"/>
+              </svg>
+            </div>
+
+            <!-- 3. BANNER PRINCIPAL -->
+            <div class="px-6 mt-2 mb-3.5">
+              <div class="relative w-full h-[48px] flex items-center justify-center">
+                <svg viewBox="0 0 672 48" class="absolute inset-0 w-full h-full" preserveAspectRatio="none">
+                  <path d="M15,2 L657,2 C663,2 667,7 665,13 L655,41 C653,45 649,47 644,47 L11,47 C5,47 1,42 3,36 L13,8 C14,4 17,2 21,2 Z" fill="#00aeef"/>
+                  <path d="M24,2 L648,2 C653,2 656,6 654,11 L645,41 C643,45 640,47 635,47 L20,47 C15,47 12,43 14,38 L23,8 C24,4 27,2 31,2 Z" fill="#1d2159"/>
+                </svg>
+                <h2 id="out-banner-title" class="relative z-10 text-white font-black text-[23px] tracking-[0.02em] uppercase text-center px-6">
+                  COTIZACIÓN DE SEGURO AUTOMOTOR
+                </h2>
+              </div>
+            </div>
+
+            <!-- 4. TARJETA DE CLIENTE Y VEHÍCULO -->
+            <div class="px-6 mb-3.5">
+              <div class="bg-[#e6f3fc] rounded-[15px] px-4 py-3.5 flex items-center gap-4 border border-[#d4eaf8]">
+                <!-- Ícono de auto de frente -->
+                <div class="w-[86px] flex items-center justify-center flex-shrink-0">
+                  <svg viewBox="0 0 80 64" class="w-[76px] h-[60px]" fill="none">
+                    <path d="M16 25L22 12C23.5 9 26.5 7 30 7H50C53.5 7 56.5 9 58 12L64 25" stroke="#1b2259" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M11 28C11 25.5 13 24 15.5 24H64.5C67 24 69 25.5 69 28V44C69 46 67.5 47.5 65.5 47.5H14.5C12.5 47.5 11 46 11 44V28Z" fill="#e6f3fc" stroke="#1b2259" stroke-width="4.5" stroke-linejoin="round"/>
+                    <path d="M12 24H7C5.5 24 4.5 23 4.5 21.5C4.5 20 5.5 19 7 19H12" stroke="#1b2259" stroke-width="3.8" stroke-linecap="round"/>
+                    <path d="M68 24H73C74.5 24 75.5 23 75.5 21.5C75.5 20 74.5 19 73 19H68" stroke="#1b2259" stroke-width="3.8" stroke-linecap="round"/>
+                    <rect x="17" y="31" width="12" height="5.5" rx="2.5" fill="#1b2259"/>
+                    <rect x="51" y="31" width="12" height="5.5" rx="2.5" fill="#1b2259"/>
+                    <line x1="33" y1="36" x2="47" y2="36" stroke="#1b2259" stroke-width="3.2" stroke-linecap="round"/>
+                    <path d="M14 47.5V54C14 55.5 15.5 57 17 57H23C24.5 57 26 55.5 26 54V47.5" fill="#1b2259"/>
+                    <path d="M54 47.5V54C54 55.5 55.5 57 57 57H63C64.5 57 66 55.5 66 54V47.5" fill="#1b2259"/>
+                  </svg>
+                </div>
+
+                <!-- Línea vertical divisoria -->
+                <div class="w-[1.5px] self-stretch bg-[#9CA3AF]/75 my-1 flex-shrink-0"></div>
+
+                <!-- Datos -->
+                <div class="flex-1 min-w-0">
+                  <div class="text-[16.5px] font-black text-[#111827] leading-snug uppercase">
+                    CLIENTE: <span id="out-client-name">MARIANA.</span>
+                  </div>
+                  <div id="out-client-location" class="text-[15.5px] font-bold text-[#111827] leading-snug uppercase">
+                    ITUZAINGÓ • CP 1714.
+                  </div>
+                  <div id="out-vehicle" class="text-[15.5px] font-extrabold text-[#111827] leading-snug uppercase mt-0.5">
+                    VOLKSWAGEN SURAN 1.6 TRACK 2018.
+                  </div>
+
+                  <!-- Barra de Suma Asegurada + GNC -->
+                  <div class="mt-2 bg-[#d4eaf8] rounded-lg px-3 py-1.5 inline-flex flex-wrap items-center gap-x-2 text-[15px] leading-tight">
+                    <span class="font-extrabold text-[#111827]">SUMA ASEGURADA:</span>
+                    <span id="out-sum-insured" class="font-black text-[#15803d]">$ 18.128.000.-</span>
+                    <span id="out-gnc-wrapper" class="inline-flex items-center gap-1.5">
+                      <span class="font-extrabold text-[#111827]">+ GNC:</span>
+                      <span id="out-gnc-amount" class="font-black text-[#15803d]">$ 1.800.000.-</span>
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 5. OPCIONES DE COBERTURA -->
+            <div id="out-options-container" class="px-6 space-y-2.5 mb-5">
+              <!-- Se renderizan dinámicamente -->
+            </div>
+
+            <!-- 6. DETALLE PARA TODAS LAS OPCIONES -->
+            <div class="px-6 mb-4 pt-2">
+              <div class="relative border-[2px] border-[#5EB9E6] rounded-[16px] pt-6 pb-4 px-5 bg-white">
+                <div class="absolute -top-[16px] left-1/2 -translate-x-1/2 bg-[#1d2159] text-white font-extrabold text-[15.5px] tracking-[0.02em] uppercase px-6 py-1.5 rounded-full whitespace-nowrap shadow-sm">
+                  <span id="out-details-title">DETALLE PARA TODAS LAS OPCIONES:</span>
+                </div>
+                <div id="out-details-grid" class="relative grid grid-cols-2 gap-x-7 gap-y-2.5">
+                  <!-- Se renderizan dinámicamente -->
+                </div>
+              </div>
+            </div>
+
+            <!-- 7. PIE DE PÁGINA (FOOTER) -->
+            <div class="px-3.5 pt-1 pb-0">
+              <div class="bg-[#1d2159] rounded-t-[16px] rounded-b-[10px] px-4 py-3 text-white">
+                <div class="flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-[13px] font-semibold">
+                  <span class="inline-flex items-center gap-1.5">
+                    <svg class="w-4 h-4 fill-white flex-shrink-0" viewBox="0 0 24 24"><path d="M12.03 2C6.51 2 2.02 6.48 2.02 12c0 1.77.46 3.49 1.34 5.01L2 22l5.12-1.34c1.47.8 3.13 1.22 4.91 1.22 5.52 0 10.01-4.48 10.01-10S17.55 2 12.03 2zm5.82 14.12c-.24.68-1.42 1.3-1.97 1.38-.51.08-1.17.11-1.89-.12-.44-.14-1-.33-1.72-.64-3.03-1.31-5.01-4.38-5.16-4.58-.15-.2-1.23-1.64-1.23-3.13 0-1.49.78-2.22 1.06-2.52.28-.3.61-.38.81-.38.2 0 .41.01.59.01.19.01.45-.07.7.53.26.62.88 2.15.96 2.31.08.16.13.34.03.55-.1.2-.15.33-.3.51-.15.18-.32.4-.45.54-.15.15-.31.32-.13.62.18.3.79 1.31 1.7 2.12 1.17 1.04 2.16 1.37 2.46 1.52.3.15.48.13.66-.08.18-.2.76-.88.96-1.19.2-.3.4-.25.68-.15.28.1 1.77.83 2.07.98.3.15.51.23.58.35.08.13.08.73-.16 1.41z"/></svg>
+                    <span id="out-whatsapp">11 6438 1048</span>
+                  </span>
+                  <span class="text-white/50">|</span>
+                  <span class="inline-flex items-center gap-1.5">
+                    <svg class="w-4 h-4 fill-white flex-shrink-0" viewBox="0 0 24 24"><path d="M7.8 2h8.4C19.4 2 22 4.6 22 7.8v8.4a5.8 5.8 0 0 1-5.8 5.8H7.8C4.6 22 2 19.4 2 16.2V7.8A5.8 5.8 0 0 1 7.8 2m-.2 2A3.6 3.6 0 0 0 4 7.6v8.8C4 18.39 5.61 20 7.6 20h8.8a3.6 3.6 0 0 0 3.6-3.6V7.6C20 5.61 18.39 4 16.4 4H7.6m9.65 1.5a1.25 1.25 0 0 1 1.25 1.25A1.25 1.25 0 0 1 17.25 8 1.25 1.25 0 0 1 16 6.75a1.25 1.25 0 0 1 1.25-1.25M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3z"/></svg>
+                    <span id="out-instagram">mroman.seguros</span>
+                  </span>
+                  <span class="text-white/50">|</span>
+                  <span class="inline-flex items-center gap-1.5">
+                    <svg class="w-4 h-4 fill-white flex-shrink-0" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12c0 5 3.66 9.13 8.44 9.88v-6.99H7.9v-2.89h2.54V9.8c0-2.51 1.49-3.89 3.78-3.89 1.09 0 2.24.2 2.24.2v2.46h-1.26c-1.24 0-1.63.77-1.63 1.56v1.88h2.78l-.44 2.89h-2.34v6.99C18.34 21.13 22 17 22 12c0-5.52-4.48-10-10-10z"/></svg>
+                    <span id="out-facebook">Mroman Seguros</span>
+                  </span>
+                  <span class="text-white/50">|</span>
+                  <span class="inline-flex items-center gap-1.5">
+                    <svg class="w-4 h-4 flex-shrink-0" viewBox="0 0 24 24">
+                      <circle cx="12" cy="12" r="10" fill="#00aeef"/>
+                      <path d="M5 10.5C8 8.5 16 8.5 19 10.5" stroke="#ffffff" stroke-width="2" fill="none" stroke-linecap="round"/>
+                      <path d="M5.5 14C8.5 12 15.5 12 18.5 14" stroke="#ffffff" stroke-width="2" fill="none" stroke-linecap="round"/>
+                    </svg>
+                    <span id="out-ssn">Matrícula SSN N.º 97218</span>
+                  </span>
+                </div>
+                <div class="mt-1.5 flex items-center justify-center gap-1.5 text-[13.5px] font-semibold">
+                  <svg class="w-4 h-4 fill-white flex-shrink-0" viewBox="0 0 24 24"><path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg>
+                  <span id="out-email">mroman.seguros19@gmail.com</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Onda celeste inferior -->
+            <div class="w-full leading-none -mt-1.5">
+              <svg viewBox="0 0 720 22" class="w-full h-[20px] block" preserveAspectRatio="none">
+                <path d="M0,10 C190,22 485,22 720,4 L720,22 L0,22 Z" fill="#00aeef"/>
+              </svg>
+            </div>
+
+          </div>
+          <!-- FIN PLACA -->
+
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ========================================================= -->
+  <!-- BARRA DE NAVEGACIÓN INFERIOR FIJA (SOLO MOBILE / TABLET)  -->
+  <!-- ========================================================= -->
+  <nav class="no-print lg:hidden fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 shadow-[0_-4px_20px_rgba(0,0,0,0.08)] z-40 pb-safe">
+    <div class="grid grid-cols-3 h-16">
+      <button id="nav-btn-editor" onclick="switchMobileTab('editor')" class="flex flex-col items-center justify-center gap-1 text-[#1b2259] font-extrabold text-[11px] border-t-2 border-[#00aeef] bg-sky-50/40 transition cursor-pointer">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+        <span>Editar</span>
+      </button>
+      <button id="nav-btn-preview" onclick="switchMobileTab('preview')" class="flex flex-col items-center justify-center gap-1 text-slate-500 font-bold text-[11px] border-t-2 border-transparent transition cursor-pointer">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+        <span>Vista Previa</span>
+      </button>
+      <button id="nav-btn-download" onclick="downloadPNG()" class="flex flex-col items-center justify-center gap-1 text-[#15803d] font-extrabold text-[11px] border-t-2 border-transparent active:bg-emerald-50 transition cursor-pointer">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+        <span>Descargar</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Contenedor oculto fuera de pantalla para clonado sin escala en html2canvas -->
+  <div id="export-stage" style="position: fixed; left: -99999px; top: 0; width: 720px; pointer-events: none; z-index: -1;"></div>
+
+  <script>
+    const STORAGE_KEY = 'cotizador_seguro_automotor_v2';
+
+    // =========================================================================
+    // 1. LOGOTIPOS SVG VECTORIALES DE LAS 5 COMPAÑÍAS ASEGURADORAS
+    // =========================================================================
+    const COMPANY_LOGOS = {
+      provincia: `
+        <svg viewBox="0 0 225 58" class="w-full h-full">
+          <path d="M16 7H36C45.5 7 53 14.2 53 24C53 33.5 45.5 41 36 41H28V30L16 38V7Z" fill="#1D3C78"/>
+          <path d="M16 41.5L29 33.5V45C29 49.5 25.5 53 21 53C18 53 16 50.5 16 47V41.5Z" fill="#00A9A5"/>
+          <text x="65" y="30" font-family="Montserrat, sans-serif" font-weight="800" font-size="22.5" fill="#2B2E34" letter-spacing="-0.5">Provincia</text>
+          <text x="65" y="49" font-family="Montserrat, sans-serif" font-weight="700" font-size="18.5" fill="#2B2E34" letter-spacing="-0.3">Seguros</text>
+        </svg>
+      `,
+      federacion: `
+        <svg viewBox="0 0 230 58" class="w-full h-full">
+          <g transform="translate(6, 8)">
+            <rect x="2" y="2" width="38" height="38" rx="9" fill="#004A99"/>
+            <path d="M21 7L26 17L36 21L26 25L21 35L16 25L6 21L16 17L21 7Z" fill="#009EE3"/>
+            <circle cx="21" cy="21" r="5" fill="#FFFFFF"/>
+          </g>
+          <text x="54" y="24" font-family="Montserrat, sans-serif" font-weight="900" font-size="14.5" fill="#004A99" letter-spacing="-0.2">FEDERACIÓN</text>
+          <text x="54" y="39" font-family="Montserrat, sans-serif" font-weight="900" font-size="14.5" fill="#004A99" letter-spacing="-0.2">PATRONAL</text>
+          <text x="54" y="51" font-family="Montserrat, sans-serif" font-weight="700" font-size="9.5" fill="#009EE3" letter-spacing="1.6">SEGUROS</text>
+        </svg>
+      `,
+      experta: `
+        <svg viewBox="0 0 225 58" class="w-full h-full">
+          <g transform="translate(10, 9)">
+            <polygon points="18,2 34,11 18,20 2,11" fill="#00AEEF"/>
+            <polygon points="2,11 18,20 18,38 2,29" fill="#6D28D9"/>
+            <polygon points="34,11 34,29 18,38 18,20" fill="#E11D48"/>
+          </g>
+          <text x="54" y="33" font-family="Montserrat, sans-serif" font-weight="900" font-size="25.5" fill="#1b2259" letter-spacing="-0.8">experta</text>
+          <text x="56" y="47" font-family="Montserrat, sans-serif" font-weight="700" font-size="11.5" fill="#E11D48" letter-spacing="2.2">SEGUROS</text>
+        </svg>
+      `,
+      rivadavia: `
+        <svg viewBox="0 0 225 58" class="w-full h-full">
+          <g transform="translate(8, 7)">
+            <path d="M20 2L38 9V24C38 34 30 41 20 44C10 41 2 34 2 24V9L20 2Z" fill="#00529B"/>
+            <path d="M20 5.5L34.5 11.2V23.5C34.5 31.5 28 37.5 20 40.2" fill="#00AEEF"/>
+            <text x="20" y="30" text-anchor="middle" font-family="Montserrat, sans-serif" font-weight="900" font-size="21" fill="#FFFFFF">R</text>
+          </g>
+          <text x="56" y="23" font-family="Montserrat, sans-serif" font-weight="700" font-size="11" fill="#00AEEF" letter-spacing="2">SEGUROS</text>
+          <text x="56" y="43" font-family="Montserrat, sans-serif" font-weight="900" font-size="21.5" fill="#00529B" letter-spacing="-0.4">RIVADAVIA</text>
+        </svg>
+      `,
+      nacion: `
+        <svg viewBox="0 0 225 58" class="w-full h-full">
+          <g transform="translate(10, 10)">
+            <path d="M4 10C12 2 28 2 36 10C28 15 12 15 4 10Z" fill="#0072CE"/>
+            <path d="M4 20C12 12 28 12 36 20C28 25 12 25 4 20Z" fill="#00AEEF"/>
+            <path d="M4 30C12 22 28 22 36 30C28 35 12 35 4 30Z" fill="#003B71"/>
+          </g>
+          <text x="56" y="30" font-family="Montserrat, sans-serif" font-weight="900" font-size="21.5" fill="#003B71" letter-spacing="0.5">NACIÓN</text>
+          <text x="56" y="46" font-family="Montserrat, sans-serif" font-weight="700" font-size="13" fill="#0072CE" letter-spacing="2">SEGUROS</text>
+        </svg>
+      `
+    };
+
+    // =========================================================================
+    // 2. GALERÍA DE 14 ÍCONOS SVG VECTORIALES PARA EL DETALLE
+    // =========================================================================
+    const DETAIL_ICONS = {
+      robo: {
+        label: 'Robo / Ladrón',
+        svg: `<svg viewBox="0 0 36 36" class="w-7 h-7" fill="none">
+          <circle cx="18" cy="18" r="11" stroke="#1B4378" stroke-width="2.4"/>
+          <path d="M8 14.5C11 12.5 25 12.5 28 14.5V19C25 20.5 21 20.5 18 18.5C15 20.5 11 20.5 8 19V14.5Z" fill="#1B4378"/>
+          <circle cx="13.5" cy="16.8" r="1.6" fill="#E3F1FA"/>
+          <circle cx="22.5" cy="16.8" r="1.6" fill="#E3F1FA"/>
+          <path d="M9 11C12 7.5 24 7.5 27 11" stroke="#1B4378" stroke-width="2.4" stroke-linecap="round"/>
+          <path d="M15 24C16.5 25 19.5 25 21 24" stroke="#1B4378" stroke-width="2" stroke-linecap="round"/>
+        </svg>`
+      },
+      incendio: {
+        label: 'Incendio / Fuego',
+        svg: `<svg viewBox="0 0 36 36" class="w-7 h-7" fill="none">
+          <path d="M18.5 6C18.5 6 26.5 12 26.5 20C26.5 25.5 22.8 29.5 18 29.5C13.2 29.5 9.5 25.5 9.5 20C9.5 16.5 11.5 13.5 13 11.5C13 14 14.5 15.5 15.5 15.5C14.8 12.5 16.2 8.5 18.5 6Z" fill="#1B4378"/>
+          <path d="M18 29.5C15.8 29.5 14.2 27.5 14.2 25C14.2 22.5 16.5 20 18 18.5C19.5 20 21.8 22.5 21.8 25C21.8 27.5 20.2 29.5 18 29.5Z" fill="#E3F1FA"/>
+        </svg>`
+      },
+      destruccion: {
+        label: 'Destrucción / Choque',
+        svg: `<svg viewBox="0 0 36 36" class="w-7 h-7" fill="none">
+          <path d="M6 23L8 17.5C8.5 16.2 9.8 15.5 11.2 15.5H19L22.5 20H25.5C26.5 20 27 20.8 27 21.8V25.5H6V23Z" fill="#1B4378"/>
+          <circle cx="11" cy="26.5" r="2.6" fill="#E3F1FA" stroke="#1B4378" stroke-width="2"/>
+          <circle cx="22.5" cy="26.5" r="2.6" fill="#E3F1FA" stroke="#1B4378" stroke-width="2"/>
+          <path d="M24 14L26 9L28 13L32 12L29 16L32 19L27.5 18.5" stroke="#1B4378" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>`
+      },
+      cristales: {
+        label: 'Cristales / Parabrisas',
+        svg: `<svg viewBox="0 0 36 36" class="w-7 h-7" fill="none">
+          <path d="M5 24.5L9.5 13C10.5 10.5 13 9.5 18 9.5C23 9.5 25.5 10.5 26.5 13L31 24.5C26.5 23 22 22.5 18 22.5C14 22.5 9.5 23 5 24.5Z" stroke="#1B4378" stroke-width="2.4" stroke-linejoin="round"/>
+          <path d="M12 14L15 17" stroke="#1B4378" stroke-width="2" stroke-linecap="round"/>
+          <path d="M16 13.5L18 15.5" stroke="#1B4378" stroke-width="2" stroke-linecap="round"/>
+        </svg>`
+      },
+      granizo: {
+        label: 'Granizo / Nube',
+        svg: `<svg viewBox="0 0 36 36" class="w-7 h-7" fill="none">
+          <path d="M11 21.5H25.5C28 21.5 30 19.5 30 17C30 14.8 28.4 13 26.2 12.6C25.5 9.5 22.8 7.5 19.5 7.5C16.5 7.5 14 9.3 13 12C10.2 12.2 8 14.4 8 17C8 19.5 9.5 21.5 11 21.5Z" stroke="#1B4378" stroke-width="2.3" stroke-linejoin="round"/>
+          <circle cx="13" cy="26" r="1.5" fill="#1B4378"/>
+          <circle cx="18" cy="28" r="1.5" fill="#1B4378"/>
+          <circle cx="23" cy="26" r="1.5" fill="#1B4378"/>
+          <circle cx="15.5" cy="29.5" r="1.3" fill="#1B4378"/>
+          <circle cx="20.5" cy="29.5" r="1.3" fill="#1B4378"/>
+        </svg>`
+      },
+      rueda: {
+        label: 'Rueda / Llanta',
+        svg: `<svg viewBox="0 0 36 36" class="w-7 h-7" fill="none">
+          <circle cx="18" cy="18" r="11" stroke="#1B4378" stroke-width="3"/>
+          <circle cx="18" cy="18" r="6.5" stroke="#1B4378" stroke-width="1.8"/>
+          <circle cx="18" cy="18" r="2.2" fill="#1B4378"/>
+          <line x1="18" y1="11.5" x2="18" y2="24.5" stroke="#1B4378" stroke-width="1.8"/>
+          <line x1="11.5" y1="18" x2="24.5" y2="18" stroke="#1B4378" stroke-width="1.8"/>
+          <line x1="13.5" y1="13.5" x2="22.5" y2="22.5" stroke="#1B4378" stroke-width="1.5"/>
+          <line x1="22.5" y1="13.5" x2="13.5" y2="22.5" stroke="#1B4378" stroke-width="1.5"/>
+        </svg>`
+      },
+      porcentaje80: {
+        label: 'Criterio 80%',
+        svg: `<span class="text-[#1B4378] font-black text-[15px] tracking-tighter leading-none">80%</span>`
+      },
+      remolque: {
+        label: 'Remolque / Grúa',
+        svg: `<svg viewBox="0 0 36 36" class="w-7 h-7" fill="none">
+          <path d="M5 24H29V18L24.5 14H19V21H5V24Z" fill="#1B4378"/>
+          <path d="M19 21L10 12L7 15" stroke="#1B4378" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="10.5" cy="25.5" r="2.8" fill="#E3F1FA" stroke="#1B4378" stroke-width="2.2"/>
+          <circle cx="24.5" cy="25.5" r="2.8" fill="#E3F1FA" stroke="#1B4378" stroke-width="2.2"/>
+        </svg>`
+      },
+      asistencia: {
+        label: 'Asistencia Mecánica',
+        svg: `<svg viewBox="0 0 36 36" class="w-7 h-7" fill="none">
+          <path d="M25 11.5C23 9.5 19.8 9.2 17.5 10.8L20.5 13.8L18.8 15.5L15.8 12.5C14.2 14.8 14.5 18 16.5 20L10.5 26C9.5 27 9.5 28.5 10.5 29.5C11.5 30.5 13 30.5 14 29.5L20 23.5C22 25.5 25.2 25.8 27.5 24.2L24.5 21.2L26.2 19.5L29.2 22.5C30.8 20.2 30.5 17 28.5 15L25 11.5Z" stroke="#1B4378" stroke-width="2.2" stroke-linejoin="round"/>
+        </svg>`
+      },
+      rc: {
+        label: 'Resp. Civil',
+        svg: `<svg viewBox="0 0 36 36" class="w-7 h-7" fill="none">
+          <circle cx="14" cy="13" r="3.5" stroke="#1B4378" stroke-width="2.2"/>
+          <path d="M8 26C8 22.5 10.5 20.5 14 20.5C17.5 20.5 20 22.5 20 26" stroke="#1B4378" stroke-width="2.2" stroke-linecap="round"/>
+          <circle cx="23.5" cy="14.5" r="2.8" stroke="#1B4378" stroke-width="2"/>
+          <path d="M21 25.5C21.5 23 23 21.5 25.5 21.5C27.5 21.5 29 23 29.5 25.5" stroke="#1B4378" stroke-width="2" stroke-linecap="round"/>
+        </svg>`
+      },
+      cerraduras: {
+        label: 'Cerraduras / Llaves',
+        svg: `<svg viewBox="0 0 36 36" class="w-7 h-7" fill="none">
+          <circle cx="13" cy="18" r="5" stroke="#1B4378" stroke-width="2.4"/>
+          <path d="M18 18H29V22M25 18V21" stroke="#1B4378" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>`
+      },
+      danos: {
+        label: 'Daños Parciales',
+        svg: `<svg viewBox="0 0 36 36" class="w-7 h-7" fill="none">
+          <path d="M18 7L29 27H7L18 7Z" stroke="#1B4378" stroke-width="2.4" stroke-linejoin="round"/>
+          <line x1="18" y1="15" x2="18" y2="21" stroke="#1B4378" stroke-width="2.4" stroke-linecap="round"/>
+          <circle cx="18" cy="24.2" r="1.3" fill="#1B4378"/>
+        </svg>`
+      },
+      paises: {
+        label: 'Países Limítrofes',
+        svg: `<svg viewBox="0 0 36 36" class="w-7 h-7" fill="none">
+          <circle cx="18" cy="18" r="10.5" stroke="#1B4378" stroke-width="2.2"/>
+          <ellipse cx="18" cy="18" rx="5" ry="10.5" stroke="#1B4378" stroke-width="2"/>
+          <line x1="7.5" y1="18" x2="28.5" y2="18" stroke="#1B4378" stroke-width="2"/>
+        </svg>`
+      },
+      escudo: {
+        label: 'Escudo / Seguro',
+        svg: `<svg viewBox="0 0 36 36" class="w-7 h-7" fill="none">
+          <path d="M18 6L28 10V18C28 24 23.5 28.5 18 30.5C12.5 28.5 8 24 8 18V10L18 6Z" stroke="#1B4378" stroke-width="2.4" stroke-linejoin="round"/>
+          <path d="M13.5 18L16.5 21L23 14.5" stroke="#1B4378" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>`
+      }
+    };
+
+    // =========================================================================
+    // 3. ESTADO INICIAL Y PERSISTENCIA EN LOCALSTORAGE
+    // =========================================================================
+    function getDefaultState() {
+      return {
+        company: 'provincia',
+        customLogoDataUrl: null,
+        producerLogoDataUrl: null,
+        bannerTitle: 'COTIZACIÓN DE SEGURO AUTOMOTOR',
+        producerInitials: 'MR',
+        producerName: 'MATÍAS ROMAN',
+        producerSubtitle: 'PRODUCTOR ASESOR DE SEGUROS',
+        clientName: 'MARIANA.',
+        clientLocation: 'ITUZAINGÓ • CP 1714.',
+        vehicle: 'VOLKSWAGEN SURAN 1.6 TRACK 2018.',
+        sumInsured: '$ 18.128.000.-',
+        hasGnc: true,
+        gncAmount: '$ 1.800.000.-',
+        options: [
+          {
+            id: 1,
+            planTitle: 'PLAN 22 – TERCEROS COMPLETO FULL.',
+            franchise: '',
+            blueNote: '',
+            billing: 'MENSUAL.',
+            price: '$ 138.622.-'
+          },
+          {
+            id: 2,
+            planTitle: 'PLAN 43 – TODO RIESGO.',
+            franchise: 'Franquicia: $ 2.300.000.-',
+            blueNote: '',
+            billing: 'MENSUAL.',
+            price: '$ 198.226.-'
+          },
+          {
+            id: 3,
+            planTitle: 'PLAN 40 – TODO RIESGO.',
+            franchise: 'Franquicia: 2,5%.',
+            blueNote: 'Franquicia primer mes:\nmínimo $ 1.500.000.-',
+            billing: 'MENSUAL.',
+            price: '$ 180.732.-'
+          }
+        ],
+        detailsTitle: 'DETALLE PARA TODAS LAS OPCIONES:',
+        details: [
+          { id: 1, icon: 'robo', text: 'Robo / hurto parcial y total.' },
+          { id: 2, icon: 'granizo', text: 'Granizo: sin límite.' },
+          { id: 3, icon: 'incendio', text: 'Incendio parcial y total.' },
+          { id: 4, icon: 'rueda', text: 'Reposición de cubierta y llanta por robo.' },
+          { id: 5, icon: 'destruccion', text: 'Destrucción total.' },
+          { id: 6, icon: 'porcentaje80', text: 'Criterio del 80% en caso de destrucción total.' },
+          { id: 7, icon: 'cristales', text: 'Cristales y cerraduras: sin límite.' },
+          { id: 8, icon: 'remolque', text: 'Remolque de vehículo.' }
+        ],
+        whatsapp: '11 6438 1048',
+        instagram: 'mroman.seguros',
+        facebook: 'Mroman Seguros',
+        ssn: 'Matrícula SSN N.º 97218',
+        email: 'mroman.seguros19@gmail.com'
+      };
+    }
+
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          return { ...getDefaultState(), ...JSON.parse(saved) };
+        }
+      } catch (e) {
+        console.warn('No se pudo leer localStorage:', e);
+      }
+      return getDefaultState();
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        // Puede fallar si una imagen subida excede la cuota de localStorage
+      }
+    }
+
+    let state = loadState();
+    let activeMobileTab = 'editor';
+    let editingDetailIconId = null;
+
+    // =========================================================================
+    // 4. NAVEGACIÓN MOBILE-FIRST (BOTTOM BAR)
+    // =========================================================================
+    function switchMobileTab(tab) {
+      activeMobileTab = tab;
+      const editorEl = document.getElementById('panel-editor');
+      const previewEl = document.getElementById('panel-preview');
+      const btnEditor = document.getElementById('nav-btn-editor');
+      const btnPreview = document.getElementById('nav-btn-preview');
+
+      if (window.innerWidth < 1024) {
+        if (tab === 'editor') {
+          editorEl.classList.remove('hidden');
+          editorEl.classList.add('flex');
+          previewEl.classList.add('hidden');
+          previewEl.classList.remove('flex');
+
+          btnEditor.classList.add('text-[#1b2259]', 'font-extrabold', 'border-[#00aeef]', 'bg-sky-50/40');
+          btnEditor.classList.remove('text-slate-500', 'font-bold', 'border-transparent');
+          btnPreview.classList.remove('text-[#1b2259]', 'font-extrabold', 'border-[#00aeef]', 'bg-sky-50/40');
+          btnPreview.classList.add('text-slate-500', 'font-bold', 'border-transparent');
+        } else {
+          editorEl.classList.add('hidden');
+          editorEl.classList.remove('flex');
+          previewEl.classList.remove('hidden');
+          previewEl.classList.add('flex');
+
+          btnPreview.classList.add('text-[#1b2259]', 'font-extrabold', 'border-[#00aeef]', 'bg-sky-50/40');
+          btnPreview.classList.remove('text-slate-500', 'font-bold', 'border-transparent');
+          btnEditor.classList.remove('text-[#1b2259]', 'font-extrabold', 'border-[#00aeef]', 'bg-sky-50/40');
+          btnEditor.classList.add('text-slate-500', 'font-bold', 'border-transparent');
+
+          // Recalcular escala inmediatamente al mostrar la vista previa
+          requestAnimationFrame(updatePreviewScale);
+        }
+      }
+    }
+
+    // =========================================================================
+    // 5. ACTUALIZACIÓN DE ESTADO Y RENDERIZADO EN VIVO
+    // =========================================================================
+    function updateState(key, value) {
+      state[key] = value;
+      if (key === 'company') {
+        document.getElementById('custom-logo-box').classList.toggle('hidden', value !== 'custom');
+      }
+      if (key === 'hasGnc') {
+        document.getElementById('in-gnc-amount').disabled = !value;
+      }
+      saveState();
+      renderFlyer();
+    }
+
+    function handleLogoUpload(event, targetKey) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        state[targetKey] = e.target.result;
+        if (targetKey === 'producerLogoDataUrl') {
+          document.getElementById('btn-clear-prod-logo').classList.remove('hidden');
+        }
+        saveState();
+        renderFlyer();
+        showToast('Logo cargado correctamente');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearProducerLogo() {
+      state.producerLogoDataUrl = null;
+      document.getElementById('btn-clear-prod-logo').classList.add('hidden');
+      saveState();
+      renderFlyer();
+      showToast('Logo del productor restaurado');
+    }
+
+    function syncInputsFromState() {
+      document.getElementById('in-company').value = state.company;
+      document.getElementById('custom-logo-box').classList.toggle('hidden', state.company !== 'custom');
+      document.getElementById('btn-clear-prod-logo').classList.toggle('hidden', !state.producerLogoDataUrl);
+      document.getElementById('in-banner-title').value = state.bannerTitle;
+      document.getElementById('in-prod-initials').value = state.producerInitials;
+      document.getElementById('in-prod-name').value = state.producerName;
+      document.getElementById('in-prod-subtitle').value = state.producerSubtitle;
+      document.getElementById('in-client-name').value = state.clientName;
+      document.getElementById('in-client-location').value = state.clientLocation;
+      document.getElementById('in-vehicle').value = state.vehicle;
+      document.getElementById('in-sum-insured').value = state.sumInsured;
+      document.getElementById('in-has-gnc').checked = state.hasGnc;
+      document.getElementById('in-gnc-amount').value = state.gncAmount;
+      document.getElementById('in-gnc-amount').disabled = !state.hasGnc;
+      document.getElementById('in-details-title').value = state.detailsTitle;
+      document.getElementById('in-whatsapp').value = state.whatsapp;
+      document.getElementById('in-instagram').value = state.instagram;
+      document.getElementById('in-facebook').value = state.facebook;
+      document.getElementById('in-ssn').value = state.ssn;
+      document.getElementById('in-email').value = state.email;
+    }
+
+    function renderFlyer() {
+      // Logo Productor (imagen propia o cuadrado MR)
+      const prodLogoBox = document.getElementById('out-prod-logo-box');
+      if (state.producerLogoDataUrl) {
+        prodLogoBox.className = 'relative w-[72px] h-[54px] flex items-center justify-center overflow-hidden flex-shrink-0 bg-white';
+        prodLogoBox.innerHTML = `<img src="${state.producerLogoDataUrl}" alt="Logo Productor" class="max-w-full max-h-full object-contain" />`;
+      } else {
+        prodLogoBox.className = 'relative w-[72px] h-[54px] bg-[#1b2259] flex items-center justify-center overflow-hidden flex-shrink-0';
+        prodLogoBox.innerHTML = `
+          <span class="text-white font-black text-[36px] leading-none tracking-tighter" style="margin-top: 2px;">${escapeHtml(state.producerInitials || 'MR')}</span>
+          <svg class="absolute bottom-0 left-0 w-full h-full pointer-events-none" viewBox="0 0 72 54" preserveAspectRatio="none">
+            <polygon points="0,0 8,0 0,11" fill="#ffffff"/>
+            <polygon points="58,54 72,54 64,41" fill="#ffffff"/>
+          </svg>
+        `;
+      }
+
+      document.getElementById('out-prod-name').textContent = state.producerName;
+      document.getElementById('out-prod-subtitle').textContent = state.producerSubtitle;
+
+      // Logo Compañía
+      const logoContainer = document.getElementById('out-company-logo');
+      if (state.company === 'custom' && state.customLogoDataUrl) {
+        logoContainer.innerHTML = `<img src="${state.customLogoDataUrl}" alt="Logo Compañía" class="max-h-[56px] max-w-[220px] object-contain" />`;
+      } else if (COMPANY_LOGOS[state.company]) {
+        logoContainer.innerHTML = COMPANY_LOGOS[state.company];
+      } else {
+        logoContainer.innerHTML = `<span class="text-xs text-slate-400 font-semibold">Subí tu logo en el editor</span>`;
+      }
+
+      // Banner y Cliente
+      document.getElementById('out-banner-title').textContent = state.bannerTitle;
+      document.getElementById('out-client-name').textContent = state.clientName;
+      document.getElementById('out-client-location').textContent = state.clientLocation;
+      document.getElementById('out-vehicle').textContent = state.vehicle;
+      document.getElementById('out-sum-insured').textContent = state.sumInsured;
+
+      const gncWrapper = document.getElementById('out-gnc-wrapper');
+      if (state.hasGnc) {
+        gncWrapper.classList.remove('hidden');
+        document.getElementById('out-gnc-amount').textContent = state.gncAmount;
+      } else {
+        gncWrapper.classList.add('hidden');
+      }
+
+      // Opciones de cobertura
+      const optionsContainer = document.getElementById('out-options-container');
+      optionsContainer.innerHTML = state.options.map((opt, idx) => {
+        const optionNumber = idx + 1;
+        const formattedBlueNote = escapeHtml(opt.blueNote || '').replace(/\n/g, '<br/>');
+        return `
+          <div class="relative flex items-stretch bg-white border-[2px] border-[#1d2159] rounded-[15px] overflow-hidden min-h-[108px]">
+            <!-- Bloque izquierdo flecha/chevron -->
+            <div class="relative w-[138px] flex-shrink-0 flex flex-col items-center justify-center pr-4 py-2 select-none">
+              <svg viewBox="0 0 138 112" preserveAspectRatio="none" class="absolute inset-0 w-full h-full">
+                <polygon points="0,0 110,0 138,56 110,112 0,112" fill="#00aeef"/>
+                <polygon points="0,0 101,0 129,56 101,112 0,112" fill="#1d2159"/>
+              </svg>
+              <div class="relative z-10 text-center leading-none">
+                <div class="text-white font-extrabold text-[15.5px] tracking-wide">OPCIÓN</div>
+                <div class="text-white font-black text-[50px] leading-[1.02] mt-0.5">${optionNumber}</div>
+              </div>
+            </div>
+
+            <!-- Centro: Plan, Franquicia, Nota azul, Facturación -->
+            <div class="flex-1 py-2.5 pl-3 pr-3 flex flex-col justify-center">
+              <div class="text-[#111827] font-black text-[18px] leading-[1.18] uppercase">
+                ${escapeHtml(opt.planTitle)}
+              </div>
+              ${opt.franchise ? `
+                <div class="text-[#111827] font-bold text-[15.5px] leading-snug mt-0.5">
+                  ${escapeHtml(opt.franchise)}
+                </div>
+              ` : ''}
+              ${opt.blueNote ? `
+                <div class="text-[#1D4ED8] font-extrabold text-[15px] leading-[1.2] mt-0.5">
+                  ${formattedBlueNote}
+                </div>
+              ` : ''}
+              <div class="border-t border-[#CBD5E1] mt-2 pt-1.5 text-[15px] text-[#111827] font-medium leading-none">
+                Facturación <span class="font-black uppercase">${escapeHtml(opt.billing)}</span>
+              </div>
+            </div>
+
+            <!-- Derecha: Cuota -->
+            <div class="w-[238px] flex-shrink-0 py-2.5 pr-3 pl-3 flex items-center border-l border-[#9CA3AF]/60 my-2">
+              <div class="w-full h-full bg-[#eaf9e6] rounded-[11px] px-2.5 py-2 flex flex-col items-center justify-center text-center">
+                <div class="text-[#111827] font-extrabold text-[16.5px] leading-tight">Cuota</div>
+                <div class="text-[#15803d] font-black text-[30px] leading-tight tracking-tight mt-0.5 whitespace-nowrap">
+                  ${escapeHtml(opt.price)}
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Detalle
+      document.getElementById('out-details-title').textContent = state.detailsTitle;
+      const detailsGrid = document.getElementById('out-details-grid');
+      const itemsHtml = state.details.map(item => {
+        const iconObj = DETAIL_ICONS[item.icon] || DETAIL_ICONS.escudo;
+        return `
+          <div class="flex items-center gap-3">
+            <div class="w-[44px] h-[44px] rounded-[10px] bg-[#E3F1FA] flex items-center justify-center flex-shrink-0">
+              ${iconObj.svg}
+            </div>
+            <div class="text-[#111827] font-bold text-[14.5px] leading-[1.22]">
+              ${escapeHtml(item.text)}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      detailsGrid.innerHTML = `
+        <div class="absolute top-1 bottom-1 left-1/2 -translate-x-1/2 w-[1.5px] bg-[#9CA3AF]/60 pointer-events-none"></div>
+        ${itemsHtml}
+      `;
+
+      // Pie de página
+      document.getElementById('out-whatsapp').textContent = state.whatsapp;
+      document.getElementById('out-instagram').textContent = state.instagram;
+      document.getElementById('out-facebook').textContent = state.facebook;
+      document.getElementById('out-ssn').textContent = state.ssn;
+      document.getElementById('out-email').textContent = state.email;
+
+      requestAnimationFrame(updatePreviewScale);
+    }
+
+    // =========================================================================
+    // 6. RENDERIZADO DE LISTAS EDITABLES Y MODAL DE ÍCONOS
+    // =========================================================================
+    function renderOptionsEditor() {
+      const container = document.getElementById('options-editor-list');
+      container.innerHTML = state.options.map((opt, idx) => `
+        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-black text-[#1b2259] uppercase bg-sky-100 px-2.5 py-1 rounded-lg">Opción ${idx + 1}</span>
+            ${state.options.length > 1 ? `
+              <button onclick="removeOption(${opt.id})" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 font-bold text-xs cursor-pointer">Eliminar</button>
+            ` : ''}
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-500 mb-1">Plan / Tipo de Cobertura</label>
+            <input type="text" value="${escapeAttr(opt.planTitle)}" oninput="updateOption(${opt.id}, 'planTitle', this.value)" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 font-semibold focus:outline-none focus:ring-2 focus:ring-[#00aeef]" />
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-xs font-bold text-slate-500 mb-1">Cuota / Precio</label>
+              <input type="text" value="${escapeAttr(opt.price)}" oninput="updateOption(${opt.id}, 'price', this.value)" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 font-bold text-[#15803d] focus:outline-none focus:ring-2 focus:ring-[#00aeef]" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-500 mb-1">Facturación</label>
+              <input type="text" value="${escapeAttr(opt.billing)}" oninput="updateOption(${opt.id}, 'billing', this.value)" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 font-medium focus:outline-none focus:ring-2 focus:ring-[#00aeef]" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-500 mb-1">Franquicia (opcional)</label>
+            <input type="text" value="${escapeAttr(opt.franchise)}" placeholder="Ej: Franquicia: $ 2.300.000.-" oninput="updateOption(${opt.id}, 'franchise', this.value)" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 font-medium focus:outline-none focus:ring-2 focus:ring-[#00aeef]" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-500 mb-1">Nota destacada azul (opcional)</label>
+            <textarea rows="2" placeholder="Ej: Franquicia primer mes: mínimo $ 1.500.000.-" oninput="updateOption(${opt.id}, 'blueNote', this.value)" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 font-medium focus:outline-none focus:ring-2 focus:ring-[#00aeef]">${escapeHtml(opt.blueNote)}</textarea>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function updateOption(id, field, value) {
+      const opt = state.options.find(o => o.id === id);
+      if (opt) {
+        opt[field] = value;
+        saveState();
+        renderFlyer();
+      }
+    }
+
+    function addOption() {
+      state.options.push({
+        id: Date.now(),
+        planTitle: 'PLAN NUEVO – TERCEROS COMPLETO.',
+        franchise: '',
+        blueNote: '',
+        billing: 'MENSUAL.',
+        price: '$ 150.000.-'
+      });
+      saveState();
+      renderOptionsEditor();
+      renderFlyer();
+    }
+
+    function removeOption(id) {
+      state.options = state.options.filter(o => o.id !== id);
+      saveState();
+      renderOptionsEditor();
+      renderFlyer();
+    }
+
+    function renderDetailsEditor() {
+      const container = document.getElementById('details-editor-list');
+      container.innerHTML = state.details.map(item => {
+        const iconObj = DETAIL_ICONS[item.icon] || DETAIL_ICONS.escudo;
+        return `
+          <div class="bg-slate-50 border border-slate-200 rounded-2xl p-2.5 flex items-center gap-2.5">
+            <button onclick="openIconModal(${item.id})" title="Cambiar ícono" class="w-12 h-12 rounded-xl bg-[#E3F1FA] hover:bg-sky-200 active:scale-95 flex items-center justify-center flex-shrink-0 border border-sky-200 transition cursor-pointer">
+              ${iconObj.svg}
+            </button>
+            <input type="text" value="${escapeAttr(item.text)}" oninput="updateDetailItem(${item.id}, 'text', this.value)" class="flex-1 min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-2 font-medium focus:outline-none focus:ring-2 focus:ring-[#00aeef]" />
+            <button onclick="removeDetailItem(${item.id})" title="Eliminar" class="w-10 h-11 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold flex items-center justify-center flex-shrink-0 cursor-pointer">✕</button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openIconModal(detailId) {
+      editingDetailIconId = detailId;
+      const item = state.details.find(d => d.id === detailId);
+      const currentIcon = item ? item.icon : 'escudo';
+      const grid = document.getElementById('icon-modal-grid');
+
+      grid.innerHTML = Object.entries(DETAIL_ICONS).map(([key, obj]) => {
+        const isSelected = key === currentIcon;
+        return `
+          <button onclick="selectIconForDetail('${key}')" class="p-2.5 rounded-2xl border-2 flex flex-col items-center justify-center gap-1.5 transition active:scale-95 cursor-pointer ${isSelected ? 'border-[#00aeef] bg-sky-50' : 'border-slate-200 bg-white hover:border-slate-300'}">
+            <div class="w-11 h-11 rounded-xl bg-[#E3F1FA] flex items-center justify-center">
+              ${obj.svg}
+            </div>
+            <span class="text-[10.5px] font-bold text-slate-700 text-center leading-tight">${obj.label}</span>
+          </button>
+        `;
+      }).join('');
+
+      const modal = document.getElementById('icon-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeIconModal() {
+      const modal = document.getElementById('icon-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      editingDetailIconId = null;
+    }
+
+    function selectIconForDetail(iconKey) {
+      if (editingDetailIconId !== null) {
+        updateDetailItem(editingDetailIconId, 'icon', iconKey);
+        renderDetailsEditor();
+      }
+      closeIconModal();
+    }
+
+    function updateDetailItem(id, field, value) {
+      const item = state.details.find(d => d.id === id);
+      if (item) {
+        item[field] = value;
+        saveState();
+        renderFlyer();
+      }
+    }
+
+    function addDetailItem() {
+      state.details.push({
+        id: Date.now(),
+        icon: 'escudo',
+        text: 'Nueva cobertura incluida.'
+      });
+      saveState();
+      renderDetailsEditor();
+      renderFlyer();
+    }
+
+    function removeDetailItem(id) {
+      state.details = state.details.filter(d => d.id !== id);
+      saveState();
+      renderDetailsEditor();
+      renderFlyer();
+    }
+
+    function resetToDefaults() {
+      state = getDefaultState();
+      saveState();
+      syncInputsFromState();
+      renderOptionsEditor();
+      renderDetailsEditor();
+      renderFlyer();
+      showToast('Datos restaurados al original');
+    }
+
+    // =========================================================================
+    // 7. EXPORTACIÓN PNG EN ALTA DEFINICIÓN Y COMPARTIR POR WHATSAPP
+    // =========================================================================
+    async function generateHighResCanvas() {
+      const original = document.getElementById('quote-flyer');
+      const stage = document.getElementById('export-stage');
+      stage.innerHTML = '';
+
+      const clone = original.cloneNode(true);
+      clone.id = 'quote-flyer-export';
+      clone.style.boxShadow = 'none';
+      clone.style.borderRadius = '0';
+      clone.style.transform = 'none';
+      stage.appendChild(clone);
+
+      const canvas = await html2canvas(clone, {
+        scale: 2.5,
+        useCORS: true,
+        backgroundColor: '#ffffff',
+        logging: false,
+        width: 720,
+        windowWidth: 720
+      });
+
+      stage.innerHTML = '';
+      return canvas;
+    }
+
+    function getExportFileName() {
+      const cleanName = (state.clientName || 'Cliente').replace(/[^a-zA-Z0-9áéíóúÁÉÍÓÚñÑ]/g, '_').replace(/_+/g, '_').replace(/^_|_$/g, '');
+      const cleanCar = (state.vehicle || 'Auto').split(' ').slice(0, 2).join('_').replace(/[^a-zA-Z0-9áéíóúÁÉÍÓÚñÑ_]/g, '');
+      return `Cotizacion_${cleanName}_${cleanCar}.png`;
+    }
+
+    async function downloadPNG() {
+      showToast('Generando imagen en alta calidad...');
+      try {
+        const canvas = await generateHighResCanvas();
+        const fileName = getExportFileName();
+        const link = document.createElement('a');
+        link.download = fileName;
+        link.href = canvas.toDataURL('image/png', 1.0);
+        link.click();
+        showToast('Imagen PNG descargada');
+      } catch (err) {
+        console.error('Error al generar PNG:', err);
+        showToast('Error al generar la imagen');
+      }
+    }
+
+    async function shareImage() {
+      showToast('Preparando cotización para compartir...');
+      try {
+        const canvas = await generateHighResCanvas();
+        const fileName = getExportFileName();
+
+        const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png', 1.0));
+        const file = new File([blob], fileName, { type: 'image/png' });
+
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({
+            files: [file],
+            title: 'Cotización de Seguro Automotor',
+            text: `Cotización para ${state.clientName} - ${state.vehicle}`
+          });
+          showToast('Cotización compartida');
+        } else {
+          // Fallback automático a descarga directa si el navegador no soporta compartir archivos
+          const link = document.createElement('a');
+          link.download = fileName;
+          link.href = URL.createObjectURL(blob);
+          link.click();
+          showToast('Descargada (tu navegador no soporta compartir directo)');
+        }
+      } catch (err) {
+        if (err && err.name !== 'AbortError') {
+          console.error('Error al compartir:', err);
+          showToast('No se pudo compartir la imagen');
+        }
+      }
+    }
+
+    // =========================================================================
+    // 8. ESCALADO AUTOMÁTICO DE LA PLACA DE 720px EN MOBILE Y DESKTOP
+    // =========================================================================
+    function updatePreviewScale() {
+      const area = document.getElementById('preview-scroll-area');
+      const outer = document.getElementById('scale-outer');
+      const inner = document.getElementById('scale-inner');
+      const flyer = document.getElementById('quote-flyer');
+
+      if (!area || !outer || !inner || !flyer || area.clientWidth === 0) return;
+
+      const availableWidth = area.clientWidth - 16;
+      const scale = Math.min(1, availableWidth / 720);
+
+      inner.style.transform = `scale(${scale})`;
+      outer.style.width = `${720 * scale}px`;
+      outer.style.height = `${flyer.offsetHeight * scale}px`;
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    function escapeAttr(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/"/g, '&quot;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    let toastTimer;
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = message;
+      toast.classList.remove('hidden');
+      toast.classList.add('flex');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+        toast.classList.remove('flex');
+      }, 2800);
+    }
+
+    // Inicialización
+    window.addEventListener('DOMContentLoaded', () => {
+      syncInputsFromState();
+      renderOptionsEditor();
+      renderDetailsEditor();
+      renderFlyer();
+      if (window.innerWidth < 1024) {
+        switchMobileTab('editor');
+      }
+    });
+
+    window.addEventListener('resize', () => {
+      if (window.innerWidth >= 1024) {
+        document.getElementById('panel-editor').classList.remove('hidden');
+        document.getElementById('panel-editor').classList.add('flex');
+        document.getElementById('panel-preview').classList.remove('hidden');
+        document.getElementById('panel-preview').classList.add('flex');
+      } else {
+        switchMobileTab(activeMobileTab);
+      }
+      updatePreviewScale();
+    });
+  </script>
+</body>
+</html>
